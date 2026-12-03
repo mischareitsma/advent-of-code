@@ -3,7 +3,7 @@
 import os
 
 from pathlib import Path
-TEST: bool = True
+TEST: bool = False
 
 CURR_PATH: Path = Path(os.path.basename(__file__))
 FILE_NAME = f"day03{"_test" if TEST else ""}_input.dat"
@@ -52,9 +52,6 @@ for r, row in enumerate(GRID[:-1]):
             # Rotate case, need to skip dc = dr
             dr = 1
             while (r + dc + dr < N_ROWS) and (c - dr >= 0):
-                if dc == dr:
-                    dr += 1
-                    continue
                 if (
                     GRID[r+dr][c+dc] == "#" and
                     GRID[r+dr+dc][c+dc-dr] == "#" and
@@ -63,4 +60,5 @@ for r, row in enumerate(GRID[:-1]):
                     s += 1
                 dr += 1
             dc += 1
-print(s)
+
+print(f"{s}{' / 196' if TEST else ''}")
