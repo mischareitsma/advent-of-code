@@ -3,7 +3,7 @@
 import os
 
 from pathlib import Path
-TEST: bool = True
+TEST: bool = False
 
 CURR_PATH: Path = Path(os.path.basename(__file__))
 FILE_NAME = f"day04{"_test" if TEST else ""}_input.dat"
@@ -54,11 +54,4 @@ for bc in BAR_CODES:
      print(f"{bc:>10}: {get_min_ops(bc)}")
 
 print(sum(get_min_ops(bc) for bc in BAR_CODES))
-get_min_ops("".join(BAR_CODES))
-
-print(BAR_CODES)
-print("".join(BAR_CODES))
-
-# rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r
-# rrovbrgogryybvrorrovbrgogryybvrorrovbrgogryybvrorrovbrgogryybvrorrovbrgogryybvro
-# Should result in rrovbrgogryybvro, len 16, no 31 :-(
+print(get_min_ops("".join(BAR_CODES)))
