@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# Advent of Code 2026 - Day 01
 import os
 import math
 import functools
