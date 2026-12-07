@@ -176,3 +176,42 @@ print(f"Part1: grid[{x}][{y}] = {grid[x][y]}")
 # - Flip function
 # Then just find value of 1, then have dx dy set so that grid[x+dx][y+dy] satisfies COORDS[0]
 # Then if COORDS[1] and COORDS[2] also satisfy we are there :-)
+
+orig = [row[:] for row in grid]
+
+def get_coords(g, vals):
+    coords = { p: "" for p in vals }
+
+    for y, row in enumerate(g):
+        for x, v in enumerate(row):
+            if v in vals:
+                coords[v] = (x, y)
+    points = []
+    for v in vals:
+        points.append(coords[v])
+    return points
+
+for op in "_rrrmrrr":
+    if op == "r":
+        # Not my own idea, figure out why this works later.
+        print("Rotating")
+        grid = [list(row) for row in zip(*reversed(grid))]
+    if op == "m":
+        print("Mirroring")
+        grid = [row[::-1] for row in grid]
+
+    p1, p2, p3 = get_coords(grid, (1, 2, 3))
+    dx = COORDS[0][0] - p1[0]
+    dy = COORDS[0][1] - p1[1]
+    p1 = COORDS[0]
+    p2 = (p2[0] + dx, p2[1] + dy)
+    p3 = (p3[0] + dx, p3[1] + dy)
+    if p1 == COORDS[0] and p2 == COORDS[1] and p3 == COORDS[2]:
+        print("Found it :-)")
+        break
+
+p = 7 if TEST else 2026
+
+c = get_coords(grid, [p])[0]
+
+print(f"x, y: {c[0] + dx}, {c[1] + dy}")
