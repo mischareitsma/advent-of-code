@@ -2,7 +2,7 @@
 import os
 
 from pathlib import Path
-TEST: bool = True
+TEST: bool = False
 
 CURR_PATH: Path = Path(os.path.basename(__file__)).parent
 FILE_NAME = f"day09{"_test" if TEST else ""}_input.dat"
