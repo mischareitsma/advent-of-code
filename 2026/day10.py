@@ -10,7 +10,7 @@ FILE_NAME = f"day10{"_test" if TEST else ""}_input.dat"
 
 
 GRIDS = tuple(
-    [[c for c in line] for line in grid.split("\n")]
+    [line for line in grid.split("\n") if line.strip()]
     for grid in (CURR_PATH / FILE_NAME).read_text().split("\n\n")
 )
 
@@ -20,120 +20,113 @@ ROBOT = "@"
 SHELTER = "S"
 
 ADJ = ((1, 0), (-1, 0), (0, 1), (0, -1))
+INF = float("inf")
 
-def get_shortest_path_robot(coords, grid):
+# def h(a, b):
+#     return max(
+#         abs(a[i][0] - b[i][0]) + abs(a[i][1] - b[i][0])
+#         for i in range(len(a))
+#     )
 
-    # Simple bfs
-    paths = [[coords]]
+def a_star(grid, robots, shelters):
 
-    while paths:
-        new_paths = []
-        for p in paths:
-            i, j = p[-1]
+    # Reverse BFS bit of a weird one of part 1, but makes it more generic.
 
-            for di, dj in ADJ:
-                ni = i + di
-                nj = j + dj
-                v = grid[ni][nj]
+    rev_bfs = {}
 
-                if v == SHELTER:
-                    return len(p)
+    for xi, yi in shelters:
+        steps = 0
+        rev_bfs_set = [(xi, yi, steps)]
+        rev_bfs[(xi, yi)] = steps
+        while rev_bfs_set:
+            x, y, n = rev_bfs_set.pop()
 
-                if v == BLOCK:
+            for dx, dy in ADJ:
+                nx = x + dx
+                ny = y + dy
+                nn = n + 1
+                if grid[ny][nx] == BLOCK:
                     continue
-
-                if (ni, nj) in p:
+                if (nx, ny) in rev_bfs:
                     continue
+                rev_bfs[(nx, ny)] = nn
+                rev_bfs_set.append((nx, ny, nn))
 
-                np = p[:]
-                np.append((ni, nj))
-                new_paths.append(np)
-        paths = new_paths
+    def h(positions):
+        return max(rev_bfs[pos] for pos in positions)
 
-    print("Error, could not find shortest path")
-    raise SystemExit()
+    def adjacent(positions):
+        for dx, dy in ADJ:
+            new_positions = []
+            for x, y in positions:
+                nx = x+dx
+                ny = y+dy
 
+                # No need for out of bounds checks, all grids are bounded by
+                # walls. For the 1D adjacent will be then the same tile with
+                # greater g, so will be ignored.
+                if grid[ny][nx] == BLOCK:
+                    new_positions.append((x, y))
+                else:
+                    new_positions.append((nx, ny))
+            yield tuple(new_positions)
+
+    # No need for came_from, only need path length, which is g.
+    g = { robots: 0 }
+    open_set = [(h(robots), g[robots], robots)]
+
+    while open_set:
+        _, curr_g, curr_pos = heapq.heappop(open_set)
+
+        if curr_g < g[curr_pos]:
+            continue
+
+        if curr_pos == shelters:
+            # Just need length, which is g
+            return curr_g
+
+        for adj_pos in adjacent(curr_pos):
+            adj_g = curr_g + 1
+
+            if adj_g < g.get(adj_pos, INF):
+                g[adj_pos] = adj_g
+                adj_f = adj_g + h(adj_pos)
+                heapq.heappush(open_set, (adj_f, adj_g, adj_pos))
+
+    print("ERROR: Could not find shortest path!")
+    return 0
+
+def get_from_row(grid, c, n):
+    r = grid[n].find(c)
+    l = []
+    while r != -1:
+        l.append((r, n))
+        r = grid[n].find(c, r+1)
+    return tuple(l)
+
+def get_robots(grid):
+    return get_from_row(grid, ROBOT, 1)
+
+def get_shelters(grid):
+    return get_from_row(grid, SHELTER, len(grid)-2)
 
 def get_shortest_paths(grid):
-    robots = []
-    for i, row in enumerate(grid):
-        for j, val in enumerate(row):
-            if val == ROBOT:
-                robots.append((i, j))
+    robots = get_robots(grid)
+    shelters = get_shelters(grid)
+    return sum(a_star(grid, (r,), (shelters[i],)) for i, r in enumerate(robots))
 
-    return sum(get_shortest_path_robot(r, grid) for r in robots)
+def get_shortest_paths_br(grid):
+    robots = get_robots(grid)
+    shelters = get_shelters(grid)
+    return a_star(grid, robots, shelters)
 
-
-
-l = 1
+l1 = 1
+l2 = 1
 for i, g in enumerate(GRIDS):
-    v = get_shortest_paths(g)
-    print(f"Shortest path for grid {i+1}: {v}")
-    l *= v
+    v1 = get_shortest_paths(g)
+    v2 = get_shortest_paths_br(g)
+    print(f"Shortest path for grid {i+1}: {v1}, {v2}")
+    l1 *= v1
+    l2 *= v2
 
-print(f"Part 1: {l}\n")
-
-
-def get_shortest_path_br(grid):
-    robots = tuple(
-        (i, j) for i in range(len(grid)) for j in range(len(grid[i]))
-        if grid[i][j] == ROBOT
-    )
-
-    shelters = tuple(
-        (i, j) for i in range(len(grid)) for j in range(len(grid[i]))
-        if grid[i][j] == SHELTER
-    )
-
-    print(f"Starting pos: {robots}")
-    print(f"Shelters: {shelters}")
-
-    current_pos = [robots]
-    visited = set()
-    visited.add(robots)
-
-    steps = 0
-
-    while current_pos:
-        new_pos = []
-        steps+=1
-        print(f"Steps: {steps}, number of combos: {len(current_pos)}")
-        for robots in current_pos:
-            for di, dj in ADJ:
-                new_robots = []
-
-                for r in robots:
-
-                    i, j = r
-                    ni = i + di
-                    nj = j + dj
-
-                    if grid[ni][nj] == BLOCK:
-                        ni, nj = i, j
-
-                    new_robots.append((ni, nj))
-
-                new_robots = tuple(new_robots)
-
-                if new_robots == shelters:
-                    print(new_robots)
-                    return steps
-
-                if new_robots in visited:
-                    continue
-
-                visited.add(new_robots)
-                new_pos.append(new_robots)
-
-        current_pos = new_pos
-
-    print("Error: No path found where all robots are on a shelter")
-    raise SystemExit()
-
-l = 1
-for i, g in enumerate(GRIDS):
-    v = get_shortest_path_br(g)
-    print(f"Shortest path for grid {i+1}: {v}")
-    l *= v
-
-print(f"Part 2: {l}")
+print(f"Part 1: {l1}, part 2: {l2}")
