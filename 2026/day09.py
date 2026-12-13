@@ -45,6 +45,9 @@ class Grid:
             for _ in range(self.ymin, self.ymax)
         ]
 
+        print(f"xmin, xmax: {self.xmin}, {self.xmax}")
+        print(f"ymin, ymax: {self.ymin}, {self.ymax}")
+
         for ir, row in enumerate(lines):
             for ic, col in enumerate(row):
                 self.grid[ic][self.ymax - 1 - ir] = col
@@ -89,40 +92,77 @@ PIECE = {
     (False, False, True, True): HOR
 }
 
+def get_piece(up, down, left, right, no_empty=False):
+
+    if no_empty:
+        if up == EMPTY:
+            up = BLOCK
+        if down == EMPTY:
+            down = BLOCK
+        if left == EMPTY:
+            left = BLOCK
+        if right == EMPTY:
+            right = BLOCK
+
+    return PIECE.get(
+        ((up in UP), (down in DOWN), (left in LEFT), (right in RIGHT))
+    )
+
 while curr != new:
+    print(f"new:\n{GRID}")
     curr = new
 
     for x in range(GRID.xmin, GRID.xmax):
         for y in range(GRID.ymin, GRID.ymax):
+            if GRID.get(x, y) != EMPTY:
+                continue
             up, down, left, right = GRID.get_adj(x, y)
 
-            n_free = 4
             blocks = []
             for p, bl in zip((up, down, left, right), BLOCKED):
                 if p not in bl:
                     blocks.append(p)
 
-            # if only 2 free's, or two that line up.
-            # Line up is two that are not .
-            if len(blocks) < 2:
+            print(blocks)
+
+            if len(blocks) == 2:
+                p = get_piece(up, down, left, right)
+                if not p:
+                    print(f"ERROR: Could not get piece for {up}, {down}, {left}, {right}")
+                else:
+                    GRID.set(x, y, p)
                 continue
 
-            # Now prune the frees
-            non_empty = [b for b in blocks if b != EMPTY]
+            blocks = [b for b in blocks if b != EMPTY]
 
             # if now zero or two, we are good.
-            if (len(blocks) != 2) and (len(non_empty) != 2):
-                continue
-
-            p = PIECE.get(((up in UP), (down in DOWN), (left in LEFT), (right in RIGHT)))
-
-            if not p:
-                print(f"ERROR: No piece found for udlr: {up}, {down}, {left}, {right}")
-
-            if p:
-                GRID.set(x, y, p)
+            if (len(blocks) == 2):
+                p = get_piece(up, down, left, right, True)
+                if not p:
+                    print(f"ERROR: Could not get piece for {up}, {down}, {left}, {right}")
+                else:
+                    GRID.set(x, y, p)
 
     new = str(GRID)
 
-
 print(str(GRID))
+
+tot = 0
+
+COST = {
+    "|":2,
+    "-":3,
+    "F":5,
+    "7":7,
+    "L":11,
+    "J":13, 
+}
+
+for x in range(GRID.xmin, GRID.xmax):
+    for y in range(GRID.ymin, GRID.ymax):
+        v = GRID.get(x, y)
+        if v == EMPTY or v == BLOCK:
+            continue
+        tot += COST[v] * (1 + x*1000 + (GRID.ymax - y - 1))
+
+print(tot)
